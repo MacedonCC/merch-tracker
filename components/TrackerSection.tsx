@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { createClient } from '@/lib/supabase-client';
+import { PRODUCT_RANGES, guessRange, isProductRange, type ProductRange } from '@/lib/product-range';
 import { projectRestock } from '@/lib/restock';
 import type { MemberPermissions } from '@/lib/member';
 import { buildPaymentMessage, copyText, linkSharedLabel, sizedProductUrl } from '@/lib/payment-message';
@@ -511,6 +512,9 @@ export default function TrackerSection({
   }
   const [listedAt, setListedAt] = useState<Map<string, string | null>>(new Map());
   const [retired, setRetired] = useState<Set<string>>(new Set());
+  // stock_items.product_range by row id. Not on stock_overview, so it
+  // rides along with the other stock_items-only columns below.
+  const [rangeById, setRangeById] = useState<Map<string, ProductRange | null>>(new Map());
   const [showNoHistory, setShowNoHistory] = useState(false);
   const [pushing, setPushing] = useState(false);
   // Persistent, unlike flash(): a push result must not vanish after
@@ -531,13 +535,15 @@ export default function TrackerSection({
         // requested.
         .select('*, stock_items!stock_item_id(name, size, wix_product_url, wix_variant_id, non_stock), given_item:stock_items!given_stock_item_id(name, size)')
         .order('ordered_at', { ascending: false }),
-      supabase.from('stock_items').select('id, wix_listed_at, retired_at, non_stock'),
+      supabase.from('stock_items').select('id, wix_listed_at, retired_at, non_stock, product_range'),
     ]);
     setStock((s as StockRow[]) ?? []);
     setOrders((o as OrderRow[]) ?? []);
     const meta = (listed ?? []) as Array<{
       id: string; wix_listed_at: string | null; retired_at: string | null; non_stock: boolean;
+      product_range: ProductRange | null;
     }>;
+    setRangeById(new Map(meta.map((r) => [r.id, r.product_range])));
     setListedAt(new Map(meta.map((r) => [r.id, r.wix_listed_at])));
     // Non-stock lines (fees) are hidden exactly where retired lines are:
     // Stock grid and totals, Restock, Add order. Their orders still
@@ -580,8 +586,18 @@ export default function TrackerSection({
     const name = String(f.get('name') ?? '').trim();
     if (!name) return flash('Item name is required.');
 
+    // Range is per product: a new size of an existing name takes the
+    // range its siblings hold unless one was picked, so the product
+    // cannot end up split across two ranges.
+    const picked = f.get('range');
+    const sibling = stock.find((r) => r.name.toLowerCase() === name.toLowerCase() && rangeById.get(r.id));
+    const product_range: ProductRange = isProductRange(picked)
+      ? picked
+      : (sibling && rangeById.get(sibling.id)) || guessRange(name);
+
     const { error } = await supabase.from('stock_items').insert({
       name,
+      product_range,
       category: String(f.get('category')),
       size: String(f.get('size')),
       price: Number(f.get('price')) || 0,
@@ -617,6 +633,18 @@ export default function TrackerSection({
       .eq('id', editing.id);
 
     if (error) return flash(error.message);
+
+    // Admin only (the field is not rendered otherwise, and
+    // check_stock_item_update() refuses it from a helper). Written across
+    // every size of the product, since range belongs to the product.
+    const newRange = f.get('range');
+    if (isAdmin && isProductRange(newRange) && newRange !== rangeById.get(editing.id)) {
+      const { error: rangeError } = await supabase
+        .from('stock_items')
+        .update({ product_range: newRange })
+        .eq('name', editing.name);
+      if (rangeError) return flash(rangeError.message);
+    }
 
     if (diff !== 0) {
       await supabase.from('stock_movements').insert({
@@ -1679,6 +1707,11 @@ export default function TrackerSection({
               <div className="field"><label>On hand now</label><input name="quantity" type="number" min="0" defaultValue="0" onWheel={(e) => e.currentTarget.blur()} /></div>
             </div>
             <div className="field"><label>Warn when available drops to</label><input name="alert" type="number" min="0" defaultValue="3" onWheel={(e) => e.currentTarget.blur()} /></div>
+            <div className="field"><label>Range (for Sales)</label>
+              <select name="range" defaultValue="">
+                <option value="">Same as other sizes, or guess from name</option>
+                {PRODUCT_RANGES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+              </select></div>
             <div className="modal-actions">
               <button type="button" onClick={() => setModal(null)}>Cancel</button>
               <button type="submit" className="btn-solid">Add item</button>
@@ -1700,6 +1733,13 @@ export default function TrackerSection({
               <input name="price" type="number" step="0.01" min="0" defaultValue={editing.price} disabled={!permissions.can_change_prices} onWheel={(e) => e.currentTarget.blur()} /></div>
             <div className="field"><label>Warn when available drops to</label>
               <input name="alert" type="number" min="0" defaultValue={editing.low_stock_alert} disabled={!permissions.can_change_targets} onWheel={(e) => e.currentTarget.blur()} /></div>
+            {isAdmin && (
+              <div className="field"><label>Range (all sizes of this product)</label>
+                <select name="range" defaultValue={rangeById.get(editing.id) ?? ''}>
+                  {!rangeById.get(editing.id) && <option value="">Not set</option>}
+                  {PRODUCT_RANGES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                </select></div>
+            )}
             <div className="modal-actions">
               <button type="button" onClick={() => setModal(null)}>Cancel</button>
               <button type="submit" className="btn-solid">Save</button>

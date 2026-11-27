@@ -22,6 +22,10 @@ const NAV_ITEMS = [
 // the role on the server.
 const ADMIN_ITEM = { label: 'Admin', href: '/admin' };
 
+// Admin-only for now, like the Admin tab, and for the same reason the
+// tab is not the access control: /sales re-checks the role on the server.
+const SALES_ITEM = { label: 'Sales', href: '/sales' };
+
 // Fired by PaymentMatchPanel after an approve/dismiss so the badge
 // on the Admin tab catches up without a reload.
 export const PAYMENT_MATCHES_CHANGED = 'payment-matches-changed';
@@ -129,7 +133,7 @@ export default function Header({
       </div>
       <nav className="header-nav">
         <div className="header-nav-inner">
-          {(isAdmin ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS).map((n) => (
+          {(isAdmin ? [...NAV_ITEMS, SALES_ITEM, ADMIN_ITEM] : NAV_ITEMS).map((n) => (
             <Link key={n.href} href={n.href} className="nav-tab" data-active={isActive(n.href)}>
               {n.label}
               {n.href === ADMIN_ITEM.href && matchCount > 0 && (

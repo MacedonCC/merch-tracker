@@ -96,10 +96,12 @@ a { color: var(--accent); }
   box-shadow: var(--shine-shadow);
 }
 .nav-tab:hover { color: var(--ink); background-color: var(--paper); }
-/* Six tabs for an admin: keeps them to two rows down to a 320px phone. */
+/* Seven tabs for an admin (Sales joined 27 Nov 2026): keeps them to two
+   rows down to a 320px phone. Checked by screenshot at 320 and 375px;
+   the Admin tab's match badge is the widest case. */
 @media (max-width: 420px) {
-  .header-nav-inner { padding: 10px 16px; gap: 8px; }
-  .nav-tab { padding: 10px 15px; }
+  .header-nav-inner { padding: 10px 16px; gap: 6px; }
+  .nav-tab { padding: 10px 11px; }
 }
 /* Count of payment-link matches awaiting a decision, on the Admin tab. */
 .nav-badge {
@@ -1071,4 +1073,85 @@ th.num, td.num { text-align: right; }
 .order-tag-seniors { background: var(--tint-oversold); color: var(--stock-oversold); border-color: transparent; }
 @media (max-width: 760px) {
   .order-tags { justify-content: flex-start; }
+}
+
+/* ---------------- Sales (/sales) ---------------- */
+.sales-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.sales-head h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+.sales-head p { font-size: 0.85rem; color: var(--ink-soft); }
+.sales-muted { font-size: 0.78rem; color: var(--ink-faint); font-weight: 400; }
+.sales-filter-card { margin-bottom: 1rem; overflow: visible; }
+.sales-filters {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0 12px; padding: 0.9rem 1.15rem 0.2rem;
+}
+.sales-filters .field { min-width: 0; }
+.sales-toggles { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding: 0.3rem 0 0.85rem; grid-column: 1 / -1; }
+.sales-filters-toggle {
+  display: none; width: 100%; justify-content: space-between; align-items: center;
+  border: none; border-radius: 10px; box-shadow: none; padding: 0.85rem 1.15rem;
+  font-weight: 600; font-size: 0.9rem; min-height: 48px;
+}
+@media (max-width: 720px) {
+  .sales-filters-toggle { display: flex; }
+  .sales-filters { grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); padding: 0.85rem 0.9rem 0.2rem; gap: 0 10px; }
+  .sales-filters[data-open="false"] { display: none; }
+}
+.sales-note { margin: 0 0 0.75rem; background: var(--warn-soft); color: var(--warn); }
+.sales-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 1rem; }
+@media (max-width: 720px) { .sales-metrics { grid-template-columns: 1fr 1fr; } .sales-metrics strong { font-size: 1.3rem; } }
+.sales-block { margin-bottom: 1rem; }
+.sales-seg-pair { display: flex; gap: 8px; flex-wrap: wrap; }
+.sales-seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
+.sales-seg button { border: none; border-radius: 0; box-shadow: none; padding: 6px 12px; min-height: 36px; color: var(--ink-soft); background-color: var(--wash); }
+.sales-seg button + button { border-left: 1px solid var(--line-strong); }
+.sales-seg button[data-active="true"] { background-color: var(--accent); background-image: var(--sheen-on-accent); color: #fff; font-weight: 600; }
+
+.sales-chart { position: relative; padding: 0.5rem 0.5rem 0.25rem; min-height: 230px; }
+.sales-chart svg { display: block; overflow: visible; }
+.sales-grid { stroke: var(--line); stroke-width: 1; }
+.sales-axis { stroke: var(--line-strong); stroke-width: 1; }
+.sales-tick { fill: var(--ink-faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.sales-bar { fill: var(--accent); }
+.sales-bar[data-hover="true"] { fill: #5b8ff2; }
+.sales-tooltip {
+  position: absolute; transform: translate(-50%, -100%); pointer-events: none;
+  background: var(--wash); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  padding: 6px 10px; font-size: 0.78rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  display: flex; flex-direction: column; color: var(--ink-soft);
+}
+.sales-tooltip strong { color: var(--ink); font-weight: 600; }
+
+.sales-breakdowns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 1rem; }
+@media (max-width: 900px) { .sales-breakdowns { grid-template-columns: 1fr; } }
+.sales-breakdown { list-style: none; padding: 0.6rem 1.15rem 0.9rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.sales-breakdown-line { display: flex; justify-content: space-between; gap: 10px; font-size: 0.85rem; }
+.sales-breakdown-fig { color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.8rem; }
+.sales-share { height: 6px; border-radius: 3px; background: var(--wash); margin-top: 4px; overflow: hidden; }
+.sales-share span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+
+.sales-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sales-table td.num, .sales-table th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sales-table th.sales-th-sort { padding: 0; }
+.sales-product-cell { min-width: 11rem; }
+.sales-sort {
+  width: 100%; border: none; border-radius: 0; box-shadow: none; background: transparent;
+  padding: 0.6rem 1.15rem; font-size: 0.74rem; font-weight: 600; color: var(--ink-soft);
+  text-align: inherit; display: inline-flex; gap: 4px; align-items: center; white-space: nowrap;
+}
+th.num .sales-sort { justify-content: flex-end; }
+.sales-sort:hover { color: var(--ink); background: transparent; }
+.sales-sort-arrow { font-size: 0.6rem; min-width: 0.7em; }
+.sales-expand {
+  border: none; box-shadow: none; background: transparent; padding: 0; text-align: left;
+  display: inline-flex; gap: 6px; align-items: baseline; font-size: 0.87rem; color: var(--ink);
+}
+.sales-expand:hover { background: transparent; text-decoration: underline; }
+.sales-caret { color: var(--ink-faint); width: 0.8em; }
+.sales-size-row td { background: var(--wash); font-size: 0.82rem; padding-top: 0.45rem; padding-bottom: 0.45rem; }
+.sales-size { padding-left: 1.5rem; color: var(--ink-soft); }
+.sales-table tfoot td { font-weight: 600; border-top: 1px solid var(--line-strong); }
+@media (max-width: 560px) {
+  .sales-col-wide { display: none; }
+  .sales-table td, .sales-sort { padding-left: 0.7rem; padding-right: 0.7rem; }
 }

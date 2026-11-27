@@ -722,6 +722,47 @@ short-lived "Share…" option was removed; its `shared` records still
 display as "Link shared". The clipboard write must happen before any
 `await` in the tap handler, or iOS refuses it.
 
+### Sales analysis (`/sales`, 27 Nov 2026)
+
+`app/sales/page.tsx` + `components/SalesView.tsx`, logic in
+`lib/sales.ts`. **Admin-only, checked on the server** before any order
+is read (same pattern as `/admin`); the "Sales" nav tab is only shown to
+admins, which is not the access control. **Read-only**: it writes
+nothing. The page loads every order once (paged past PostgREST's 1000-row
+cap) and all filtering and totals run in the browser; filters are kept in
+the URL with `history.replaceState`, not the router, so a filter change
+does not re-run the server page.
+
+- A sale is an `orders` row, counted by quantity, dated by `ordered_at`
+  on the Melbourne clock. Paid only by default; "Include unpaid" adds
+  `pending`. `refunded` is never counted.
+- Revenue is `orders.unit_price` (set on every row as of Nov 2026); a
+  missing or zero price falls back to the stock line's current price and
+  the page says how many lines did.
+- Channel is `orders.source`: `wix` = Online, `manual` = At the ground. A
+  /sell sale paid by payment link stays At the ground. "Add order" also
+  writes `manual` and is indistinguishable from /sell.
+- **Ground sales exist only from 7 Oct 2026** (/sell). Earlier periods are
+  Wix-only, and the page warns whenever the dates reach back before the
+  first manual order.
+- Orders = distinct Wix order id, else `sale_id`, else row. Customers =
+  distinct lower-cased email.
+- Seasons for the date presets run **1 Aug – 31 Jul** (a full year), which
+  is deliberately not Restock's Aug–Feb demand window.
+- Fees (`non_stock`) are excluded unless "Show fees" is on, and then they
+  appear only in their own section.
+
+**`stock_items.product_range`** (`mens | womens | unisex_kids`, null on
+fees; migration `20261127000001`) is a per-**product** label stored on
+every size row. The Adjust modal (admins only) writes it across all sizes
+of the name at once; Add item and `wix-import` give a new size its
+siblings' range, falling back to `guessRange()` in `lib/product-range.ts`
+for a new product. It is admin-only in `check_stock_item_update()`, and
+service-role callers cannot change it on an existing row. White Playing
+Shirt (both sleeves) is Men's by committee decision; the name doesn't
+say so. Range is separate from the "Sizes" filter (Junior = `JNR*`
+sizes, else Adult), because several Men's lines also come in JNR sizes.
+
 ### Route structure
 
 - `app/[section]/page.tsx` — dynamic route for `stock` | `restock` |

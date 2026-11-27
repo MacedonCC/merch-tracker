@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminSupabase } from '@/lib/supabase-server';
 import { nameSizeKey, tidyName } from '@/lib/types';
+import { guessRange, type ProductRange } from '@/lib/product-range';
 import { loadCatalogueV3, WixV3Error, type CatProduct, type RawInventoryItem } from '@/lib/wix-catalogue-v3';
 
 // Reconciles the Wix catalogue against stock_items: links existing
@@ -67,6 +68,7 @@ interface StockRow {
   wix_variant_id: string | null;
   wix_listed_at: string | null;
   retired_at: string | null;
+  product_range: ProductRange | null;
 }
 
 /** One Wix catalogue entry: a product/size pair and what it costs. */
@@ -286,7 +288,7 @@ export async function GET(req: NextRequest) {
   const supabase = createAdminSupabase();
   const { data: stock } = await supabase
     .from('stock_items')
-    .select('id, name, size, price, quantity, wix_product_id, wix_variant_id, wix_listed_at, retired_at');
+    .select('id, name, size, price, quantity, wix_product_id, wix_variant_id, wix_listed_at, retired_at, product_range');
 
   // Retired lines take no part in matching, by any route. A retired row
   // may keep its wix_product_id (wix-sync finds its past orders through
@@ -296,6 +298,15 @@ export async function GET(req: NextRequest) {
   // the L14 of its renamed, sized successor. They are left out of the
   // stale-id and name-drift reports too: nothing is matched through them.
   const allRows = (stock ?? []) as StockRow[];
+
+  // Range is per product, so it is looked up by Wix product id first and
+  // name second, across retired rows too: a range is not a match.
+  function rangeOfProduct(productId: string, productName: string): ProductRange {
+    const sibling =
+      allRows.find((r) => r.product_range && r.wix_product_id === productId) ??
+      allRows.find((r) => r.product_range && nameSizeKey(r.name, '') === nameSizeKey(productName, ''));
+    return sibling?.product_range ?? guessRange(productName);
+  }
   const rows = allRows.filter((r) => !r.retired_at);
 
   // (name, size) is unique across retired rows too, so a Wix size that
@@ -513,6 +524,10 @@ export async function GET(req: NextRequest) {
         inserts.push({
           name: entry.productName,
           category: guessCategory(entry.productName),
+          // A new size of a product the tracker already has takes the
+          // range its siblings hold (an admin may have corrected it);
+          // only a brand new product falls back to the name guess.
+          product_range: rangeOfProduct(entry.productId, entry.productName),
           size: entry.size,
           price: entry.price,
           quantity: 0,
