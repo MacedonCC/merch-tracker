@@ -289,7 +289,7 @@ export default function SalesView({ rows, initialParams }: { rows: SaleSourceRow
               Show fees
             </label>
             {activeCount > 0 && (
-              <button className="btn-quiet btn-mini" onClick={() => {
+              <button className="sales-reset" onClick={() => {
                 setParams({});
                 window.history.replaceState(window.history.state, '', '/sales');
               }}>Reset</button>

@@ -1087,6 +1087,17 @@ th.num, td.num { text-align: right; }
 }
 .sales-filters .field { min-width: 0; }
 .sales-toggles { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding: 0.3rem 0 0.85rem; grid-column: 1 / -1; }
+/* Reset: only rendered while a filter differs from the defaults, so its
+   presence is the signal that filters are active. Pushed to the far
+   right of the toggles row; base button padding/radius keeps it the
+   same height and shape as every other button. */
+.sales-reset {
+  margin-left: auto;
+  background-color: #2f9e5f; background-image: var(--sheen-on-accent);
+  border-color: #2f9e5f; color: #fff; font-weight: 600;
+  box-shadow: var(--shine-shadow);
+}
+.sales-reset:hover { background-color: #278552; }
 .sales-filters-toggle {
   display: none; width: 100%; justify-content: space-between; align-items: center;
   border: none; border-radius: 10px; box-shadow: none; padding: 0.85rem 1.15rem;
